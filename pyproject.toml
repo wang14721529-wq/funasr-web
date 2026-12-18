@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "funasr-web"
+version = "1.0.0"
+description = "Offline Chinese speech-to-text web service and CLI built on FunASR (Paraformer + FSMN-VAD + CT-Punc) with timestamps, hotwords, streaming, and TXT/DOCX/SRT/ASS export."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["funasr", "paraformer", "asr", "speech-to-text", "chinese", "flask", "subtitle", "srt", "ass", "docx"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX",
+  "Environment :: Web Environment",
+  "Environment :: Console",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+  "flask>=3.0",
+  "python-docx>=1.1",
+]
+
+[project.optional-dependencies]
+asr = [
+  "funasr>=1.1",
+  "modelscope>=1.18",
+  "numpy>=1.24",
+  "torch>=2.0",
+  "torchaudio>=2.0",
+]
+dev = [
+  "pytest>=7",
+]
+
+[project.scripts]
+funasr-web = "funasr_web.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+funasr_web = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "gpu: requires CUDA GPU and local FunASR models",
+  "ffmpeg: requires ffmpeg on PATH",
+]
