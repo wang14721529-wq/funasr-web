@@ -12,7 +12,7 @@ from funasr_web.exporters import safe_filename, write_ass, write_docx, write_srt
 def test_safe_filename_sanitizes_paths_and_illegal_chars() -> None:
     assert safe_filename("lesson 01.mp3") == "lesson 01"
     assert safe_filename("课堂录音:第1节?.m4a") == "课堂录音第1节"
-    assert safe_filename("../../secret.wav") == "secret"
+    assert safe_filename("../../escape.wav") == "escape"
     assert safe_filename("..") == "transcript"
     assert safe_filename("...") == "transcript"
     assert safe_filename("") == "transcript"
