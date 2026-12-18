@@ -5,6 +5,8 @@
 
 [English](README.md) | **简体中文**
 
+![funasr-web preview](docs/preview.png)
+
 基于 [FunASR](https://github.com/modelscope/FunASR)（`paraformer-zh` + `fsmn-vad` + `ct-punc`）的离线中文语音转文字 Web 服务与命令行工具，支持热词、句级时间戳、长音频 VAD 分块进度上报、流式识别以及 TXT / Word（`.docx`）/ SRT / ASS 导出。
 
 ## 为什么做这个项目
