@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FunASR Web · 离线中文语音转文字</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --line:#e3e6ea; --text:#1f2328;
+    --muted:#6b7280; --primary:#2563eb; --primary-d:#1d4ed8;
+    --ok:#16a34a; --warn:#d97706; --err:#dc2626; --soft:#f1f5f9;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:28px 16px 60px; background:var(--bg); color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    font-size:14px; line-height:1.6;
+  }
+  .wrap{max-width:920px; margin:0 auto;}
+  header{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:16px;}
+  h1{font-size:22px; margin:0 0 4px; font-weight:600;}
+  .sub{color:var(--muted); font-size:13px;}
+  .hdr-actions{display:flex; align-items:center; gap:8px;}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px;}
+  .card h2{font-size:15px; margin:0 0 12px; font-weight:600;}
+
+  .drop{border:2px dashed #c7ced8; border-radius:10px; padding:34px 16px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; background:#fbfcfd;}
+  .drop:hover,.drop.over{border-color:var(--primary); background:#eff6ff; color:var(--primary-d);}
+  .drop b{display:block; font-size:15px; color:var(--text); margin-bottom:4px;}
+
+  .fileinfo{margin-top:12px; padding:10px 12px; background:var(--soft); border-radius:8px; font-size:13px; display:none;}
+  .fileinfo .name{font-weight:600; word-break:break-all;}
+  .fileinfo .meta{color:var(--muted); font-size:12px; margin-top:2px;}
+
+  .opts{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-top:14px;}
+  .opt label{display:block; font-size:12px; color:var(--muted); margin-bottom:4px;}
+  select,input[type=text],textarea{
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:7px;
+    font-size:13px; font-family:inherit; background:#fff; color:var(--text);
+  }
+  select:focus,input:focus,textarea:focus{outline:none; border-color:var(--primary);}
+  .check{display:flex; align-items:center; gap:7px; margin-top:16px; font-size:13px;}
+  .check input{width:15px; height:15px; accent-color:var(--primary);}
+
+  .actions{margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  button{padding:9px 18px; border:none; border-radius:8px; font-size:14px; font-family:inherit; cursor:pointer; transition:.15s; font-weight:500;}
+  button:disabled{opacity:.5; cursor:not-allowed;}
+  .btn-p{background:var(--primary); color:#fff;}
+  .btn-p:hover:not(:disabled){background:var(--primary-d);}
+  .btn-s{background:#fff; color:var(--text); border:1px solid var(--line);}
+  .btn-s:hover:not(:disabled){background:var(--soft);}
+  .btn-sm{padding:6px 12px; font-size:12px;}
+  .btn-ok{background:var(--ok); color:#fff;}
+  .btn-ok:hover:not(:disabled){background:#15803d;}
+
+  .bar{height:8px; background:var(--soft); border-radius:99px; overflow:hidden; margin:10px 0 8px;}
+  .bar > i{display:block; height:100%; width:0; background:var(--primary); transition:width .3s;}
+  .bar.indet > i{width:35% !important; animation:slide 1.1s ease-in-out infinite;}
+  @keyframes slide{0%{margin-left:0;}50%{margin-left:65%;}100%{margin-left:0;}}
+  .status{font-size:13px; color:var(--muted);}
+  .status .t{color:var(--text); font-weight:500;}
+  .err{color:var(--err);}
+
+  textarea{min-height:180px; line-height:1.85; resize:vertical;}
+  .hint{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.6;}
+
+  .badge{display:inline-block; padding:2px 8px; border-radius:5px; font-size:12px; margin-right:6px;}
+  .badge.ok{background:#dcfce7; color:#15803d;}
+  .badge.gray{background:var(--soft); color:var(--muted);}
+
+  details>summary{cursor:pointer; color:var(--muted); font-size:13px; user-select:none;}
+  details[open]>summary{color:var(--text);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>FunASR Web</h1>
+      <div class="sub">离线中文语音转文字（Paraformer + FSMN-VAD + CT-Punc）</div>
+    </div>
+    <div class="hdr-actions">
+      <span class="badge gray" id="healthTag">检测状态中…</span>
+      <button class="btn-s btn-sm" id="btnUnload" title="卸载已加载模型以释放内存/显存">释放模型内存</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>1. 选择音频</h2>
+    <div class="drop" id="drop">
+      <b>拖拽音频文件到这里</b>
+      或点击选择（支持 mp3 / wav / m4a / flac / mp4 等）
+    </div>
+    <input type="file" id="file" accept="audio/*,video/*" hidden>
+    <div class="fileinfo" id="fileInfo">
+      <div class="name" id="fileName"></div>
+      <div class="meta" id="fileMeta"></div>
+    </div>
+    <div class="opts">
+      <div class="opt"><label for="device">运行设备</label>
+        <select id="device">
+          <option value="auto">自动（优先 GPU，无 CUDA 时回退 CPU）</option>
+          <option value="cuda:0">GPU (cuda:0)</option>
+          <option value="cpu">CPU</option>
+        </select>
+      </div>
+      <div class="opt"><label for="hotword">热词（空格分隔）</label>
+        <input type="text" id="hotword" placeholder="例如：产品名 人名 专业术语"></div>
+    </div>
+    <div class="check"><input type="checkbox" id="withTs" checked>
+      <label for="withTs" style="margin:0;font-size:13px;color:var(--text)">导出带时间戳</label></div>
+    <div class="actions">
+      <button class="btn-p" id="btnStart" disabled>开始转写</button>
+      <button class="btn-s" id="btnClear" disabled>清除</button>
+      <span class="status" id="tip">请先选择音频文件</span>
+    </div>
+  </div>
+
+  <div class="card" id="progCard" hidden>
+    <h2>2. 转写进度</h2>
+    <div class="bar indet" id="bar"><i></i></div>
+    <div class="status" id="progText">准备中…</div>
+  </div>
+
+  <div class="card" id="resCard" hidden>
+    <h2>3. 转写结果 <span class="badge gray" id="resTag"></span></h2>
+    <textarea id="result" spellcheck="false"></textarea>
+    <div class="hint">结果可直接编辑；下载 Word 为服务端原始成品，下载 TXT 可选择原稿或你编辑后的内容。SRT / ASS 字幕按原文时间码生成，可直接导入剪映 / Premiere / Aegisub 等（不包含上方手动编辑）。</div>
+    <div class="actions">
+      <button class="btn-ok" id="btnDocx">下载 Word</button>
+      <button class="btn-s" id="btnTxt">下载 TXT（原稿）</button>
+      <button class="btn-s" id="btnTxtEdit">下载 TXT（编辑版）</button>
+      <button class="btn-s" id="btnSrt">下载 SRT 字幕</button>
+      <button class="btn-s" id="btnAss">下载 ASS 字幕</button>
+      <button class="btn-s" id="btnCopy">复制全文</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let curFile = null, curTid = null, pollTimer = null;
+
+async function refreshHealth(){
+  try{
+    const j = await (await fetch('/api/health', {cache:'no-store'})).json();
+    const tag = $('healthTag');
+    if (!j.ok) { tag.textContent = '状态异常'; return; }
+    const dev = j.cuda_available ? (j.gpu || 'CUDA') : 'CPU';
+    const loaded = (j.models_loaded && j.models_loaded.length) ? ' · 已加载' : ' · 待机';
+    tag.textContent = dev + loaded;
+    tag.className = 'badge ' + (j.models_loaded && j.models_loaded.length ? 'ok' : 'gray');
+  }catch(e){
+    $('healthTag').textContent = '离线';
+  }
+}
+
+$('btnUnload').onclick = async () => {
+  const b = $('btnUnload');
+  b.disabled = true;
+  try{
+    const j = await (await fetch('/api/unload', {method:'POST'})).json();
+    b.textContent = j.unloaded ? '已释放 ✓' : '当前未加载';
+    setTimeout(() => { b.textContent = '释放模型内存'; b.disabled = false; refreshHealth(); }, 1200);
+  }catch(e){
+    b.disabled = false;
+  }
+};
+
+const drop = $('drop'), fileInput = $('file');
+drop.onclick = () => fileInput.click();
+['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.add('over');
+}));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.remove('over');
+}));
+drop.addEventListener('drop', ev => {
+  if (ev.dataTransfer.files.length) setFile(ev.dataTransfer.files[0]);
+});
+fileInput.onchange = e => { if (e.target.files.length) setFile(e.target.files[0]); };
+
+function setFile(f){
+  curFile = f;
+  $('fileName').textContent = f.name;
+  const mb = f.size / 1024 / 1024;
+  $('fileMeta').textContent = mb >= 1 ? mb.toFixed(1) + ' MB' : (f.size / 1024).toFixed(0) + ' KB';
+  $('fileInfo').style.display = 'block';
+  $('btnStart').disabled = false;
+  $('btnClear').disabled = false;
+  $('tip').textContent = '就绪，点击「开始转写」';
+  $('resCard').hidden = true;
+  $('progCard').hidden = true;
+}
+
+$('btnClear').onclick = () => {
+  curFile = null; curTid = null;
+  fileInput.value = '';
+  $('fileInfo').style.display = 'none';
+  $('btnStart').disabled = true;
+  $('btnClear').disabled = true;
+  $('progCard').hidden = true;
+  $('resCard').hidden = true;
+  $('tip').textContent = '请先选择音频文件';
+  if (pollTimer) clearInterval(pollTimer);
+};
+
+$('btnStart').onclick = async () => {
+  if (!curFile) return;
+  const fd = new FormData();
+  fd.append('file', curFile);
+  fd.append('device', $('device').value);
+  fd.append('timestamp', $('withTs').checked ? '1' : '0');
+  fd.append('hotword', $('hotword').value || '');
+  $('btnStart').disabled = true;
+  $('progCard').hidden = false;
+  $('resCard').hidden = true;
+  $('bar').classList.add('indet');
+  $('progText').innerHTML = '<span class="t">上传中…</span>';
+  $('tip').textContent = '';
+  try{
+    const r = await fetch('/api/transcribe', {method:'POST', body:fd});
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || '上传失败');
+    curTid = j.tid;
+    startPoll();
+  }catch(err){
+    $('progText').innerHTML = '<span class="err">上传失败：' + err.message + '</span>';
+    $('btnStart').disabled = false;
+  }
+};
+
+function startPoll(){
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    try{
+      const j = await (await fetch('/api/progress/' + curTid)).json();
+      if (!j.ok){ clearInterval(pollTimer); return; }
+      const map = {queued:'排队中', prep:'音频预处理', loading:'加载模型',
+                   transcribing:'正在识别语音', done:'完成', error:'出错'};
+      let txt = '<span class="t">' + (map[j.status] || j.status) + '</span>';
+      if (j.message) txt += ' · ' + j.message;
+      if (j.elapsed) txt += ' · 已用时 ' + j.elapsed + 's';
+      $('progText').innerHTML = j.status === 'error' ? '<span class="err">' + txt + '</span>' : txt;
+      if (j.status === 'done'){
+        $('bar').classList.remove('indet');
+        $('bar').querySelector('i').style.width = '100%';
+        clearInterval(pollTimer);
+        await loadResult();
+        refreshHealth();
+      } else if (j.status === 'error'){
+        $('bar').classList.remove('indet');
+        clearInterval(pollTimer);
+        $('btnStart').disabled = false;
+        try{
+          const rd = await (await fetch('/api/result/' + curTid)).json();
+          if (rd.trace){
+            const esc = rd.trace.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+            $('progText').innerHTML +=
+              '<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--muted);font-size:12px">查看详细错误堆栈</summary>' +
+              '<pre style="white-space:pre-wrap;font-size:11px;color:var(--err);margin-top:6px;max-height:240px;overflow:auto">' + esc + '</pre></details>';
+          }
+        }catch(e){}
+      }
+    }catch(e){}
+  }, 1000);
+}
+
+async function loadResult(){
+  const j = await (await fetch('/api/result/' + curTid)).json();
+  if (!j.ok) return;
+  $('result').value = j.text || '（未识别到内容）';
+  const segs = (j.segments || []).length;
+  const chars = (j.plain || '').length;
+  $('resTag').textContent = segs ? (segs + ' 段 · ' + chars + ' 字') : (chars + ' 字');
+  $('resCard').hidden = false;
+  $('btnStart').disabled = false;
+}
+
+$('btnDocx').onclick = () => { if (curTid) location.href = '/api/download/' + curTid + '/docx'; };
+$('btnTxt').onclick  = () => { if (curTid) location.href = '/api/download/' + curTid + '/txt'; };
+$('btnSrt').onclick  = () => { if (curTid) location.href = '/api/download/' + curTid + '/srt'; };
+$('btnAss').onclick  = () => { if (curTid) location.href = '/api/download/' + curTid + '/ass'; };
+$('btnTxtEdit').onclick = () => {
+  const name = (curFile ? curFile.name.replace(/\.[^.]+$/, '') : 'transcript') + '.txt';
+  const blob = new Blob([$('result').value], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('btnCopy').onclick = async () => {
+  try{
+    await navigator.clipboard.writeText($('result').value);
+    const b = $('btnCopy'), old = b.textContent;
+    b.textContent = '已复制 ✓'; setTimeout(() => b.textContent = old, 1500);
+  }catch(e){
+    $('result').select(); document.execCommand('copy');
+  }
+};
+
+refreshHealth();
+</script>
+</body>
+</html>
