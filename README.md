@@ -5,6 +5,8 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+![funasr-web demo](docs/demo.gif)
+
 ![funasr-web preview](docs/preview.png)
 
 Offline Chinese speech-to-text web service and CLI built on [FunASR](https://github.com/modelscope/FunASR) (`paraformer-zh` + `fsmn-vad` + `ct-punc`), featuring hotwords, sentence timestamps, VAD-chunked long-audio transcription, streaming endpoints, and TXT / Word (`.docx`) / SRT / ASS export.
