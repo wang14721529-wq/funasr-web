@@ -154,6 +154,14 @@ pytest -q
 
 All core formatting, export, audio helper, CLI, and Flask HTTP API tests run on CPU without downloading models or requiring a GPU. The real `ffmpeg` transcoding test automatically skips if `ffmpeg` is absent.
 
+## Roadmap
+
+Tracked in [GitHub Issues](https://github.com/wang14721529-wq/funasr-web/issues):
+
+- [#1](https://github.com/wang14721529-wq/funasr-web/issues/1) — Persist transcription job queue and progress records in SQLite
+- [#2](https://github.com/wang14721529-wq/funasr-web/issues/2) — Opt-in live GPU streaming verification test and optional WebSocket transport
+- [#3](https://github.com/wang14721529-wq/funasr-web/issues/3) — Multi-language model presets (Cantonese, Japanese, English)
+
 ## License
 
 MIT

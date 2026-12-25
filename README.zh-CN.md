@@ -147,6 +147,14 @@ pytest -q
 
 所有文本格式化、字幕与 Word 导出、音频工具、CLI 及 Flask HTTP API 单元测试均在纯 CPU 环境下运行，无需 GPU 或模型权重；若系统缺少 `ffmpeg`，对应转码测试会自动跳过。
 
+## 路线图（Roadmap）
+
+对应追踪于 [GitHub Issues](https://github.com/wang14721529-wq/funasr-web/issues)：
+
+- [#1](https://github.com/wang14721529-wq/funasr-web/issues/1) — 使用轻量级 SQLite 持久化转录任务队列与进度状态
+- [#2](https://github.com/wang14721529-wq/funasr-web/issues/2) — 补充真机 GPU 流式转写验证用例与可选 WebSocket 通道
+- [#3](https://github.com/wang14721529-wq/funasr-web/issues/3) — 扩展粤语、日语、英语等多语种模型预设配置
+
 ## 许可证
 
 MIT
